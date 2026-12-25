@@ -1,0 +1,28 @@
+# Dịch vụ chạy ứng dụng. install.sh chép file này vào /etc/systemd/system/consolidation.service
+[Unit]
+Description=Consolidation web app (Next.js)
+After=network-online.target postgresql.service
+Wants=network-online.target postgresql.service
+
+[Service]
+Type=simple
+User=consolidation
+Group=consolidation
+WorkingDirectory=/opt/consolidation
+EnvironmentFile=/etc/consolidation.env
+ExecStart=/usr/bin/npm run start -- -p 3000 -H 127.0.0.1
+Restart=always
+RestartSec=5
+# PGlite chỉ cho một tiến trình mở thư mục dữ liệu: cho thời gian đóng gọn.
+KillSignal=SIGTERM
+# The app closes its database on SIGTERM itself (src/server/db.ts), then exits.
+Environment=NEXT_MANUAL_SIG_HANDLE=1
+TimeoutStopSec=30
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+ReadWritePaths=/var/lib/consolidation
+
+[Install]
+WantedBy=multi-user.target

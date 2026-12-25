@@ -1,0 +1,14 @@
+# Allow-list: nothing enters the image unless named here (.env.local, .data, .git and stray files stay out).
+*
+!package.json
+!package-lock.json
+!next.config.ts
+!tsconfig.json
+!next-env.d.ts
+!src
+!public
+!scripts
+!fixtures
+!packer/Cargo.toml
+!packer/Cargo.lock
+!packer/src

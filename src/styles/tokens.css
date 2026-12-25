@@ -1,0 +1,98 @@
+/* Design tokens. Palette "Ngọc biển" (23/12/2026): sea jade #00716f / #063b40, mint #9eddd3, honey #ffb938, aurora for page heads. */
+:root {
+  /* Brand */
+  --c-primary: #00716f;
+  --c-primary-hover: #005f5d;
+  --c-primary-active: #063b40;
+  --c-primary-soft: #e0f5f1;
+  --c-primary-border: #9eddd3;
+
+  --c-navy-1: #063b40;
+  --c-navy-2: #00716f;
+  --c-navy-text: #c9ede6;
+  /* Mint to sky light, only behind heads and heroes; text on it is --c-text or --c-text-2. */
+  --aurora: radial-gradient(90% 160% at 100% 0%, #a9d9f2 0%, transparent 60%), linear-gradient(105deg, #b4efdc 0%, #93e2d8 60%, #a0dfe6 100%);
+
+  /* Accent: the one action that matters on a screen (scan, confirm). Dark text on amber for contrast. */
+  --c-accent: #ffb938;
+  --c-accent-hover: #ffc75c;
+  --c-accent-active: #e59d13;
+  --c-accent-soft: #fff5e0;
+  --c-accent-border: #ffd27a;
+  --c-on-accent: #3a2600;
+
+  /* Neutrals */
+  --c-bg: #f1f8f8;
+  --c-surface: #ffffff;
+  --c-surface-2: #f7fbfb;
+  --c-border: #ddeaea;
+  --c-border-strong: #c2d6d6;
+  --c-text: #0e2528;
+  --c-text-2: #3f575b;
+  --c-text-3: #5a7276;
+  --c-disabled-bg: #eaf2f2;
+  --c-disabled-text: #93a8aa;
+
+  /* Feedback (background / text / border / solid) */
+  --c-success-bg: #e7f7ee;
+  --c-success-text: #0f6b3a;
+  --c-success-border: #a9e2c3;
+  --c-success: #16a34a;
+
+  --c-warning-bg: #fff4dc;
+  --c-warning-text: #8a4b06;
+  --c-warning-border: #f6d28b;
+  --c-warning: #d97706;
+
+  --c-danger-bg: #fdecec;
+  --c-danger-text: #a11d1d;
+  --c-danger-border: #f4b4b4;
+  --c-danger: #dc2626;
+
+  --c-info-bg: #e0f5f1;
+  --c-info-text: #005f5d;
+  --c-info-border: #9eddd3;
+  --c-info: #00716f;
+
+  /* Order status colours. Colour is never the only signal: every status also has a label and an icon. */
+  --st-created-bg: #eef1f6;      --st-created-text: #3b4863;      --st-created: #64748b;
+  --st-received-bg: #e5f0ff;     --st-received-text: #1a4fc0;     --st-received: #2563eb;
+  --st-inspecting-bg: #ebe9ff;   --st-inspecting-text: #3b32b3;   --st-inspecting: #4f46e5;
+  --st-awaiting-bg: #fff1d6;     --st-awaiting-text: #8a4b06;     --st-awaiting: #d97706;
+  --st-pricefinal-bg: #dff6f3;   --st-pricefinal-text: #0b5f58;   --st-pricefinal: #0d9488;
+  --st-paid-bg: #e2f6e9;         --st-paid-text: #0f6b3a;         --st-paid: #16a34a;
+  --st-dispatched-bg: #f0e8ff;   --st-dispatched-text: #5b21b6;   --st-dispatched: #7c3aed;
+  --st-completed-bg: #d9f2e1;    --st-completed-text: #0b5a2d;    --st-completed: #15803d;
+  --st-problem-bg: #fde8e8;      --st-problem-text: #a11d1d;      --st-problem: #dc2626;
+  --st-cancelled-bg: #e6e9ef;    --st-cancelled-text: #3b4456;    --st-cancelled: #475569;
+
+  /* Shape and depth */
+  --radius-sm: 12px;
+  --radius: 18px;
+  --radius-lg: 24px;
+  --shadow-sm: 0 1px 2px rgba(6, 59, 64, 0.04), 0 6px 18px rgba(6, 59, 64, 0.05);
+  --shadow: 0 2px 4px rgba(6, 59, 64, 0.04), 0 12px 28px rgba(6, 59, 64, 0.09);
+  --shadow-lg: 0 16px 40px rgba(6, 59, 64, 0.16);
+  --focus-ring: 0 0 0 3px rgba(0, 113, 111, 0.3);
+
+  /* Spacing scale */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 20px;
+  --s-6: 24px;
+  --s-8: 32px;
+  --s-10: 40px;
+
+  /* Touch targets: warehouse screens use the large size (Task 02: at least 48px). */
+  --tap: 44px;
+  --tap-lg: 52px;
+
+  /* Layout */
+  --sidebar-w: 272px;
+  --topbar-h: 64px;
+  --content-max: 1360px;
+  --bp-mobile: 640px;
+  --bp-desktop: 1024px;
+}

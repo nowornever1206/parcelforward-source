@@ -1,0 +1,13 @@
+# Quét cảnh báo trễ hạn (SLA): đơn đứng quá lâu ở một bước, bàn giao treo. Chạy bởi sla.timer.
+# Audit 21/11/2026: trước đây không có gì gọi /api/c-sla, nên cảnh báo trễ hạn không bao giờ chạy.
+[Unit]
+Description=SLA sweep for consolidation app
+After=consolidation.service
+
+[Service]
+Type=oneshot
+User=consolidation
+EnvironmentFile=/etc/consolidation.env
+# Unit 11: disk fuller than 80 % → one Telegram message a day ("-": never blocks the sweep).
+ExecStartPre=-/bin/bash /opt/consolidation/deploy/notify.sh disk
+ExecStart=/bin/bash /opt/consolidation/deploy/cron-call.sh /api/c-sla SLA_CRON_SECRET 120

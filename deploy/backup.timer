@@ -1,0 +1,12 @@
+[Unit]
+Description=Sao lưu hằng đêm lúc 03:15 (giữ 14 bản mới nhất)
+# Sau lần dọn ảnh 02:30 (purge-media.timer): hai việc nặng không chạy cùng lúc trên cơ sở dữ liệu một kết nối,
+# và bản sao lưu ảnh phản ánh đúng kho sau khi dọn.
+
+[Timer]
+OnCalendar=*-*-* 03:15:00
+RandomizedDelaySec=10m
+Persistent=true
+
+[Install]
+WantedBy=timers.target

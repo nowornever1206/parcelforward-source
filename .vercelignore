@@ -1,0 +1,15 @@
+.data
+.claude
+.next
+node_modules
+docs
+data
+plans
+my-folder
+playwright-report
+test-results
+rea-captures
+__pycache__
+*.py
+*.json.bak
+fixtures

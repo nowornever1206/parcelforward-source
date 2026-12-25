@@ -1,0 +1,24 @@
+# install.sh thay __DOMAIN__ rồi ghi vào /etc/caddy/Caddyfile. Caddy tự lấy chứng chỉ HTTPS.
+#
+# Địa chỉ thật của máy khách (unit 11, src/server/clientKey.ts): ứng dụng chỉ nghe 127.0.0.1:3000, nên mọi yêu cầu đi
+# qua Caddy. Caddy (không khai trusted_proxies) bỏ X-Forwarded-For do máy khách tự gửi và ghi địa chỉ nó thấy;
+# ứng dụng đọc mục CUỐI của X-Forwarded-For để đếm số lần thử sai. KHÔNG thêm trusted_proxies ở đây khi chưa đọc mục dưới.
+#
+# Nếu tên miền đi qua Cloudflare (đám mây cam): địa chỉ Caddy thấy là của Cloudflare. Khi đó
+#   1) đặt CLIENT_IP_HEADER=cf-connecting-ip trong /etc/consolidation.env (ứng dụng đọc đúng header đó), và
+#   2) chỉ cho địa chỉ của Cloudflare vào cổng 80/443 (ufw, danh sách https://www.cloudflare.com/ips/), nếu không
+#      ai cũng gửi được header đó giả.
+# Không dùng trusted_proxies + X-Forwarded-For cho Cloudflare: mục cuối khi đó vẫn là địa chỉ Cloudflare.
+__DOMAIN__ {
+	encode zstd gzip
+	# Lệnh định kỳ chỉ gọi từ 127.0.0.1 (cron-call.sh, backup.sh): từ Internet trả 404, kể cả khi mã bí mật bị lộ.
+	@internal path /api/c-sla /api/c-sla/* /api/c-backup /api/c-backup/* /api/c-media/purge /api/c-media/purge/*
+	respond @internal 404
+	# TRACE và CONNECT không dùng ở đâu cả; với TRACE, Next.js trả 500 và ghi cả stack trace vào log mỗi lần gọi (QA 17/12/2026).
+	@unused method TRACE CONNECT
+	respond @unused 405
+	request_body {
+		max_size 200MB
+	}
+	reverse_proxy 127.0.0.1:3000
+}

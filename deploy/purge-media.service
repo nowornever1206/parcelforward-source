@@ -1,0 +1,10 @@
+# Gọi tuyến dọn ảnh/video quá hạn. Chạy bởi purge-media.timer.
+[Unit]
+Description=Nightly media purge for consolidation app
+After=consolidation.service
+
+[Service]
+Type=oneshot
+User=consolidation
+EnvironmentFile=/etc/consolidation.env
+ExecStart=/bin/bash /opt/consolidation/deploy/cron-call.sh /api/c-media/purge MEDIA_PURGE_SECRET 600

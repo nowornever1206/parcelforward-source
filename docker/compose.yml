@@ -1,0 +1,129 @@
+# Local TEST stack: Harmony as on the VPS (Caddy -> Next.js in production mode -> PostgreSQL 16 with the
+# pf_owner / pf_app roles), plus Prometheus and Grafana. Every secret below is a throw-away test value.
+# Never point this at real data. Start: docker compose -f docker/compose.yml up -d --build
+#   App      https://localhost:8443  (Caddy's own certificate: the browser warns once)
+#   Grafana  http://localhost:3300   Prometheus  http://localhost:9390
+# Every container has a memory and CPU cap so a load test cannot take the whole PC down.
+name: harmony-test
+
+x-db-env: &db-env
+  DATABASE_URL: postgres://pf_app:test-only-app-pw@db:5432/consolidation
+  DATABASE_URL_OWNER: postgres://pf_owner:test-only-owner-pw@db:5432/consolidation
+  TOTP_ENC_KEY: ZTJlLW9ubHktdG90cC1lbmMta2V5LTMyLWJ5dGVzISE=
+  SESSION_SECRET: docker-test-only-session-secret-0123456789abcdef
+  MEDIA_DIR: /data/media
+
+services:
+  db:
+    image: postgres:16
+    command: ["postgres", "-c", "shared_preload_libraries=pg_stat_statements", "-c", "max_connections=100", "-c", "log_min_duration_statement=250"]
+    environment:
+      POSTGRES_PASSWORD: test-only-postgres-pw
+      PF_OWNER_PW: test-only-owner-pw
+      PF_APP_PW: test-only-app-pw
+    volumes:
+      - ./pg-init.sh:/docker-entrypoint-initdb.d/10-roles.sh:ro
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d consolidation"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+    mem_limit: 768m
+    cpus: 2
+
+  # Runs once: migrations, demo accounts (src/server/c/seed.ts) and the price list. Not production mode, so the
+  # app's own guard against seed secrets in production stays untouched; the app below starts without any SEED_*.
+  seed:
+    build: { context: .., dockerfile: docker/Dockerfile }
+    image: harmony-test-app
+    command: ["npx", "vitest", "run", "--config", "scripts/pricing/vitest.import.mts"]
+    environment:
+      <<: *db-env
+      SEED_DEMO_PASSWORD: e2e-demo-password-1
+      SEED_TOTP_SECRET: KRSXG5CTMVRXEZLUMUZDAMRWGE2DAMBQ
+      PRICE_FILE: fixtures/pricing/ellie-bang-gia-dai-ly-2026-11-13.xlsx
+      EFFECTIVE: "13.11.2026"
+      ACTIVATE: "1"
+      OWNER_EMAIL: owner@demo.test
+      OWNER_PASSWORD: e2e-demo-password-1
+      OWNER_TOTP_SECRET: KRSXG5CTMVRXEZLUMUZDAMRWGE2DAMBQ
+    volumes: ["media:/data/media"]
+    depends_on: { db: { condition: service_healthy } }
+    mem_limit: 1024m
+    cpus: 2
+
+  app:
+    image: harmony-test-app
+    # A fresh backup key per start: production refuses to run without one (src/server/envCheck.ts).
+    command:
+      - sh
+      - -c
+      - |
+        export BACKUP_PUBLIC_KEY="$$(node -e "process.stdout.write(Buffer.from(require('crypto').generateKeyPairSync('rsa',{modulusLength:3072}).publicKey.export({type:'spki',format:'pem'})).toString('base64'))")"
+        exec npx next start -p 3000 -H 0.0.0.0
+    environment:
+      <<: *db-env
+      NODE_ENV: production
+      SLA_CRON_SECRET: docker-test-only-sla-secret-0123
+      MEDIA_PURGE_SECRET: docker-test-only-purge-secret-0123
+    volumes: ["media:/data/media"]
+    depends_on: { seed: { condition: service_completed_successfully } }
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    mem_limit: 1536m
+    cpus: 2
+
+  # The real gate: deploy/Caddyfile.template with only the domain and the upstream swapped, plus metrics.
+  caddy:
+    image: caddy:2
+    command:
+      - sh
+      - -c
+      - |
+        { printf '{\n\tadmin 0.0.0.0:2019\n\tmetrics\n}\n'; sed -e 's/__DOMAIN__/localhost/' -e 's/127.0.0.1:3000/app:3000/' /tpl/Caddyfile.template; } > /tmp/Caddyfile
+        exec caddy run --config /tmp/Caddyfile --adapter caddyfile
+    volumes: ["../deploy/Caddyfile.template:/tpl/Caddyfile.template:ro"]
+    ports: ["127.0.0.1:8443:443"]
+    depends_on: { app: { condition: service_healthy } }
+    mem_limit: 128m
+    cpus: 1
+
+  pg-exporter:
+    image: quay.io/prometheuscommunity/postgres-exporter:v0.17.1
+    command: ["--collector.stat_statements"]
+    environment:
+      DATA_SOURCE_NAME: postgresql://postgres:test-only-postgres-pw@db:5432/consolidation?sslmode=disable
+    depends_on: { db: { condition: service_healthy } }
+    mem_limit: 96m
+    cpus: 0.5
+
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.retention.time=2d"]
+    volumes: ["./prometheus.yml:/etc/prometheus/prometheus.yml:ro"]
+    ports: ["127.0.0.1:9390:9090"]
+    mem_limit: 384m
+    cpus: 1
+
+  grafana:
+    image: grafana/grafana:12.1.0
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_SECURITY_ADMIN_PASSWORD: test-only-grafana-pw
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/harmony.json
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports: ["127.0.0.1:3300:3000"]
+    depends_on: [prometheus]
+    mem_limit: 384m
+    cpus: 1
+
+volumes:
+  pgdata:
+  media:

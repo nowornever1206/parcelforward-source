@@ -1,0 +1,11 @@
+[Unit]
+Description=Sao lưu cơ sở dữ liệu và ảnh/video (D3)
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=consolidation
+# Same env file as the app: DATABASE_URL_OWNER + BACKUP_PUBLIC_KEY on the VPS Postgres (unit 11); BACKUP_SECRET only
+# for an old PGlite install. BACKUP_DIR / MEDIA_DIR if not default. Failure → Telegram (TELEGRAM_*, optional).
+EnvironmentFile=/etc/consolidation.env
+ExecStart=/bin/bash /opt/consolidation/deploy/backup.sh
